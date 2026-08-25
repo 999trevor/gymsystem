@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Pulse gym operations dashboard" />
+  <title>Pulse Gym System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="modules.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div><strong>pulse</strong><small>gym system</small></div>
+      </div>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <p class="nav-label">Workspace</p>
+        <button class="nav-item is-active" data-view="overview"><span class="nav-icon">◒</span>Overview</button>
+        <button class="nav-item" data-view="members"><span class="nav-icon">♧</span>Members <b>128</b></button>
+        <button class="nav-item" data-view="schedule"><span class="nav-icon">◫</span>Schedule</button>
+        <button class="nav-item" data-view="billing"><span class="nav-icon">＄</span>Billing <i></i></button>
+        <p class="nav-label nav-label-spaced">Manage</p>
+        <button class="nav-item" data-view="reports"><span class="nav-icon">▥</span>Reports</button>
+        <button class="nav-item" data-view="announcements"><span class="nav-icon">📢</span>Announce <i id="announce-dot" style="display:none;width:6px;height:6px;background:#f08c62;border-radius:50%;margin-left:auto"></i></button>
+        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span>Settings</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="help-box"><span class="help-dot">?</span><div><strong>Need a hand?</strong><small>Visit the help center</small></div><span>↗</span></div>
+        <div class="profile"><div class="avatar avatar-staff" id="user-avatar">AM</div><div><strong id="user-name">Alex Morgan</strong><span id="user-initials" style="display:none"></span><small>Administrator</small></div><button class="logout-button" id="logout-button" aria-label="Log out">↪ Sign out</button></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>Workspace</span><strong>/</strong><b id="breadcrumb-current">Overview</b></div>
+        <div class="top-actions"><button class="icon-button" aria-label="Search">⌕</button><button class="icon-button has-dot" aria-label="Notifications">♢</button><button class="new-button" id="new-member-button"><span>＋</span> New member</button></div>
+      </header>
+
+      <div class="page-content" id="page-content">
+        <section class="page-heading reveal">
+          <div><p class="eyebrow">Monday, October 14, 2024 <span class="live-pill"><i></i> Live</span></p><h1>Good morning, <span id="greeting-name">Alex</span> <span>✦</span></h1><p class="heading-copy">Here’s what’s happening at Pulse today.</p></div>
+          <button class="date-button">Today <span>⌄</span></button>
+        </section>
+
+        <section class="stats-grid reveal delay-1" aria-label="Gym statistics">
+          <article class="stat-card"><div class="stat-top"><span>Active members</span><span class="stat-icon mint">♧</span></div><div class="stat-value">1,284</div><div class="stat-foot positive"><span>↗ 12.8%</span><em>vs last month</em></div></article>
+          <article class="stat-card"><div class="stat-top"><span>Today’s check-ins</span><span class="stat-icon orange">↗</span></div><div class="stat-value" id="checkin-stat">86</div><div class="stat-foot positive"><span>↗ 8.4%</span><em>vs yesterday</em></div></article>
+          <article class="stat-card"><div class="stat-top"><span>Monthly revenue</span><span class="stat-icon blue">＄</span></div><div class="stat-value">$24,680</div><div class="stat-foot positive"><span>↗ 14.2%</span><em>vs last month</em></div></article>
+          <article class="stat-card"><div class="stat-top"><span>Classes today</span><span class="stat-icon yellow">◷</span></div><div class="stat-value">12</div><div class="stat-foot"><span class="neutral-dot"></span><em>4 spots remaining</em></div></article>
+        </section>
+
+        <section class="dashboard-grid reveal delay-2">
+          <article class="panel attendance-panel"><div class="panel-heading"><div><h2>Attendance overview</h2><p>Check-ins across the week</p></div><button class="select-button">This week <span>⌄</span></button></div><div class="chart-wrap"><div class="chart-y-axis"><span>120</span><span>90</span><span>60</span><span>30</span><span>0</span></div><div class="chart-area"><div class="grid-lines"><i></i><i></i><i></i><i></i><i></i></div><div class="bars" id="attendance-bars"><div class="bar-col"><div class="bar-value">82</div><div class="bar" style="height:68%"></div><span>Mon</span></div><div class="bar-col"><div class="bar-value">96</div><div class="bar" style="height:80%"></div><span>Tue</span></div><div class="bar-col"><div class="bar-value">74</div><div class="bar" style="height:61%"></div><span>Wed</span></div><div class="bar-col"><div class="bar-value">108</div><div class="bar active" style="height:90%"></div><span>Thu</span></div><div class="bar-col"><div class="bar-value">86</div><div class="bar" style="height:72%"></div><span>Fri</span></div><div class="bar-col"><div class="bar-value">62</div><div class="bar muted" style="height:52%"></div><span>Sat</span></div><div class="bar-col"><div class="bar-value">48</div><div class="bar muted" style="height:40%"></div><span>Sun</span></div></div></div></div></article>
+          <article class="panel goal-panel"><div class="panel-heading"><div><h2>Monthly goal</h2><p>Membership target</p></div><button class="more-button" aria-label="More options">•••</button></div><div class="goal-ring"><div class="ring-center"><strong>78<span>%</span></strong><small>achieved</small></div></div><div class="goal-label"><strong>1,284 <span>/ 1,650</span></strong><small>366 memberships to go</small></div><div class="goal-progress"><i></i></div><button class="outline-button">View members <span>→</span></button></article>
+        </section>
+
+        <section class="lower-grid reveal delay-3">
+          <article class="panel schedule-panel"><div class="panel-heading"><div><h2>Today’s schedule</h2><p>Thursday, October 17</p></div><button class="text-button" data-view="schedule">View calendar <span>→</span></button></div><div class="schedule-list"><div class="schedule-item"><time>06:30<br><small>AM</small></time><div class="schedule-line purple"></div><div class="class-info"><strong>Morning Flow</strong><span>Yoga · Studio A</span></div><div class="class-capacity"><span>● 18 / 20</span><div class="mini-progress"><i style="width:90%"></i></div></div><button class="row-menu">•••</button></div><div class="schedule-item"><time>08:00<br><small>AM</small></time><div class="schedule-line orange"></div><div class="class-info"><strong>HIIT Express</strong><span>HIIT · Studio B</span></div><div class="class-capacity"><span>● 12 / 15</span><div class="mini-progress"><i style="width:80%"></i></div></div><button class="row-menu">•••</button></div><div class="schedule-item"><time>12:30<br><small>PM</small></time><div class="schedule-line blue"></div><div class="class-info"><strong>Strength Lab</strong><span>Strength · Main floor</span></div><div class="class-capacity"><span>● 09 / 12</span><div class="mini-progress"><i style="width:75%"></i></div></div><button class="row-menu">•••</button></div><div class="schedule-item"><time>05:30<br><small>PM</small></time><div class="schedule-line yellow"></div><div class="class-info"><strong>Box & Burn</strong><span>Boxing · Studio B</span></div><div class="class-capacity"><span>● 14 / 18</span><div class="mini-progress"><i style="width:78%"></i></div></div><button class="row-menu">•••</button></div></div></article>
+          <article class="panel activity-panel"><div class="panel-heading"><div><h2>Recent activity</h2><p>Latest updates</p></div><button class="more-button" aria-label="More options">•••</button></div><div class="activity-list" id="activity-list"><div class="activity-item"><div class="avatar avatar-rose">JD</div><div><strong>Jordan Davis <span>checked in</span></strong><small>2 minutes ago · Main entrance</small></div></div><div class="activity-item"><div class="avatar avatar-sky">LW</div><div><strong>Leah Wong <span>joined Pulse</span></strong><small>18 minutes ago · Annual plan</small></div></div><div class="activity-item"><div class="avatar avatar-gold">MK</div><div><strong>Marcus King <span>booked a class</span></strong><small>42 minutes ago · Strength Lab</small></div></div><div class="activity-item"><div class="avatar avatar-mint">SR</div><div><strong>Sam Rivera <span>checked in</span></strong><small>1 hour ago · Main entrance</small></div></div></div><button class="activity-link">View all activity <span>→</span></button></article>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="modal-backdrop" id="member-modal" hidden style="position:fixed;inset:0;z-index:5;display:none;place-items:center;background:rgba(24,37,43,.28);padding:20px">
+    <form class="member-modal" id="member-form" style="position:relative;width:min(100%,380px);padding:28px;background:#fff;border:1px solid #e8ece8;border-radius:7px;box-shadow:0 20px 60px rgba(24,37,43,.16)">
+      <button class="modal-close" type="button" id="close-member-modal" aria-label="Close" style="position:absolute;right:16px;top:12px;border:0;background:transparent;color:#78858a;font-size:24px;cursor:pointer">×</button>
+      <p class="eyebrow" style="margin-bottom:10px">Membership</p>
+      <h2 style="font:700 19px 'Space Grotesk';margin:0 0 22px">Add a new member</h2>
+      <label for="member-name" style="display:block;color:#69756f;font-size:10px;font-weight:700;margin-bottom:8px">Full name</label>
+      <input id="member-name" name="memberName" type="text" autocomplete="name" placeholder="e.g. Taylor Reed" required style="width:100%;height:40px;padding:0 12px;border:1px solid #dfe7df;border-radius:4px;font:12px Manrope;outline-color:#9bb657" />
+      <div class="modal-actions" style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px"><button class="cancel-button" type="button" id="cancel-member" style="height:35px;padding:0 14px;border:1px solid #dfe7df;border-radius:4px;background:#fff;color:#69756f;font:600 11px Manrope;cursor:pointer">Cancel</button><button class="new-button" type="submit">Add member</button></div>
+    </form>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

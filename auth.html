@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in | Pulse Gym System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="auth.css" />
+</head>
+<body>
+  <main class="auth-shell">
+
+    <!-- Left: visual panel -->
+    <section class="auth-visual">
+      <a class="auth-brand" href="/">
+        <span class="brand-mark"><i></i><i></i><i></i></span>
+        <span><strong>pulse</strong><small>gym system</small></span>
+      </a>
+      <div class="visual-copy">
+        <p class="eyebrow">Your gym, in rhythm</p>
+        <h1>More clarity.<br /><em>More momentum.</em></h1>
+        <p>One calm place for the people, classes, and numbers that move your gym forward.</p>
+      </div>
+      <span class="visual-caption">Pulse / 2024</span>
+    </section>
+
+    <!-- Right: form panel -->
+    <section class="auth-panel">
+      <div class="auth-panel-inner">
+
+        <!-- Mobile-only brand -->
+        <div class="mobile-brand">
+          <a class="auth-brand" href="/">
+            <span class="brand-mark"><i></i><i></i><i></i></span>
+            <span><strong>pulse</strong><small>gym system</small></span>
+          </a>
+        </div>
+
+        <div class="auth-heading">
+          <p class="eyebrow" id="auth-eyebrow">Welcome back</p>
+          <h2 id="auth-title">Sign in to Pulse</h2>
+          <p id="auth-subtitle">Your gym is waiting.</p>
+        </div>
+
+        <form id="auth-form" novalidate>
+
+          <!-- Full name (signup only) -->
+          <div class="field-wrap" id="field-fullname">
+            <label for="full-name">Full name</label>
+            <input id="full-name" type="text" autocomplete="name" placeholder="Alex Morgan" />
+            <p class="field-error" id="error-fullname"></p>
+          </div>
+
+          <!-- Email -->
+          <div class="field-wrap">
+            <label for="email">Email address</label>
+            <input id="email" type="email" autocomplete="email" placeholder="you@yourgym.com" required />
+            <p class="field-error" id="error-email"></p>
+          </div>
+
+          <!-- Password -->
+          <div class="field-wrap">
+            <label for="password">Password</label>
+            <div class="input-row">
+              <input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" required />
+              <button class="toggle-pw" type="button" id="toggle-password" aria-label="Show password">
+                <svg id="eye-open" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="eye-closed" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <p class="field-error" id="error-password"></p>
+          </div>
+
+          <!-- Confirm password (signup only) -->
+          <div class="field-wrap" id="field-confirm">
+            <label for="confirm-password">Confirm password</label>
+            <div class="input-row">
+              <input id="confirm-password" type="password" autocomplete="new-password" placeholder="Repeat your password" />
+              <button class="toggle-pw" type="button" id="toggle-confirm" aria-label="Show confirm password">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <p class="field-error" id="error-confirm"></p>
+          </div>
+
+          <!-- Forgot password (login only) -->
+          <div id="forgot-wrap">
+            <button type="button" class="forgot-link" id="forgot-password">Forgot password?</button>
+          </div>
+
+          <p class="form-error" id="form-error" role="alert"></p>
+
+          <button class="auth-submit" type="submit" id="auth-submit">
+            <span class="btn-label">Sign in</span>
+            <span class="btn-arrow">→</span>
+            <span class="btn-spinner" aria-hidden="true"></span>
+          </button>
+
+        </form>
+
+        <button class="switch-mode" id="switch-mode" type="button">
+          New to Pulse? <strong>Create an account</strong>
+        </button>
+
+        <a class="back-link" href="/member-login" style="margin-top:14px">Member? Sign in to your portal →</a>
+        <a class="back-link" href="/">← Back to Pulse home</a>
+      </div>
+    </section>
+
+  </main>
+  <script src="auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+.module-list article,.story-section,.closing-section{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}.module-list article.is-visible,.story-section.is-visible,.closing-section.is-visible{opacity:1;transform:none}

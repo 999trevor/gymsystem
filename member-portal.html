@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Portal | Pulse Gym</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="member-portal.css" />
+</head>
+<body>
+
+<div class="portal-shell">
+
+  <!-- ══ Sidebar ══════════════════════════════════════════════════ -->
+  <aside class="portal-sidebar">
+    <a class="portal-brand" href="/">
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <span><strong>pulse</strong><small>member portal</small></span>
+    </a>
+
+    <nav class="portal-nav" aria-label="Member navigation">
+      <span class="nav-section-label">Main</span>
+      <button class="pnav-item is-active" data-view="home">
+        <span class="pnav-icon">◒</span> Home
+      </button>
+      <button class="pnav-item" data-view="classes">
+        <span class="pnav-icon">◫</span> Classes
+      </button>
+      <span class="nav-section-label">Account</span>
+      <button class="pnav-item" data-view="history">
+        <span class="pnav-icon">↺</span> Check-ins
+      </button>
+      <button class="pnav-item" data-view="feed">
+        <span class="pnav-icon">📢</span> Feed
+        <span class="feed-badge" id="feed-badge" hidden>0</span>
+      </button>
+      <button class="pnav-item" data-view="billing">
+        <span class="pnav-icon">💳</span> Billing
+      </button>
+      <button class="pnav-item" data-view="membership">
+        <span class="pnav-icon">♧</span> Membership
+      </button>
+    </nav>
+
+    <div class="portal-sidebar-footer">
+      <div class="sidebar-divider"></div>
+      <div class="portal-profile">
+        <div class="p-avatar" id="member-avatar">--</div>
+        <div class="profile-info">
+          <strong id="member-name">Loading…</strong>
+          <small id="member-plan">--</small>
+        </div>
+        <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out">↪</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ Main ═════════════════════════════════════════════════════ -->
+  <main class="portal-main">
+
+    <header class="portal-topbar">
+      <div class="portal-breadcrumb">
+        Member Portal <strong>/</strong> <b id="view-label">Home</b>
+      </div>
+      <div class="topbar-right">
+        <span class="portal-status" id="member-status-badge"></span>
+      </div>
+    </header>
+
+    <!-- ══ HOME VIEW ══════════════════════════════════════════════ -->
+    <div id="view-home" class="portal-view">
+
+      <!-- Hero banner -->
+      <div class="portal-hero">
+        <div class="hero-text">
+          <p class="eyebrow" id="home-date"></p>
+          <h1 id="home-heading">Good morning, <em id="home-greeting-name">--</em> ✦</h1>
+          <p>Here's your fitness snapshot for today.</p>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <strong id="hero-checkins" class="lime">--</strong>
+            <span>Check-ins</span>
+          </div>
+          <div class="hero-stat">
+            <strong id="hero-upcoming">--</strong>
+            <span>Upcoming</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stat cards -->
+      <div class="portal-stats">
+        <article class="pstat-card c-lime">
+          <div class="pstat-icon">🏃</div>
+          <span class="pstat-label">Total check-ins</span>
+          <strong class="pstat-value" id="stat-checkins">--</strong>
+          <small>All time visits</small>
+        </article>
+        <article class="pstat-card c-purple">
+          <div class="pstat-icon">📅</div>
+          <span class="pstat-label">Last visit</span>
+          <strong class="pstat-value" id="stat-last-visit">--</strong>
+          <small>Most recent</small>
+        </article>
+        <article class="pstat-card c-orange">
+          <div class="pstat-icon">🎯</div>
+          <span class="pstat-label">Upcoming classes</span>
+          <strong class="pstat-value" id="stat-upcoming">--</strong>
+          <small>Confirmed bookings</small>
+        </article>
+        <article class="pstat-card c-sky">
+          <div class="pstat-icon">♧</div>
+          <span class="pstat-label">Membership</span>
+          <strong class="pstat-value" id="stat-plan">--</strong>
+          <small id="stat-member-status">--</small>
+        </article>
+      </div>
+
+      <!-- Two-col home grid -->
+      <div class="home-grid">
+
+        <div class="home-grid-left">
+
+          <!-- Week chart -->
+          <div class="portal-card">
+            <div class="pcard-head">
+              <div class="pcard-head-left">
+                <h2>Weekly activity</h2>
+                <p>Check-ins over the last 7 days</p>
+              </div>
+            </div>
+            <div class="week-chart" id="week-chart"></div>
+          </div>
+
+          <!-- Upcoming bookings -->
+          <div class="portal-card">
+            <div class="pcard-head">
+              <div class="pcard-head-left">
+                <h2>Upcoming classes</h2>
+                <p>Your confirmed bookings</p>
+              </div>
+              <button class="plink-btn" data-view="classes">Browse all →</button>
+            </div>
+            <div id="upcoming-list" class="class-list">
+              <p class="empty-state">Loading…</p>
+            </div>
+          </div>
+
+        </div><!-- /left -->
+
+        <div class="home-grid-right">
+
+          <!-- Recent check-ins -->
+          <div class="portal-card">
+            <div class="pcard-head">
+              <div class="pcard-head-left">
+                <h2>Recent check-ins</h2>
+                <p>Your latest visits</p>
+              </div>
+              <button class="plink-btn" data-view="history">View all →</button>
+            </div>
+            <div id="recent-checkins" class="checkin-list">
+              <p class="empty-state">Loading…</p>
+            </div>
+          </div>
+
+        </div><!-- /right -->
+
+      </div><!-- /home-grid -->
+
+    </div><!-- /view-home -->
+
+    <!-- ══ CLASSES VIEW ═══════════════════════════════════════════ -->
+    <div id="view-classes" class="portal-view" hidden>
+      <div class="portal-heading">
+        <div>
+          <p class="eyebrow">Schedule</p>
+          <h1>Browse classes</h1>
+          <p>Find and book upcoming sessions at Pulse.</p>
+        </div>
+      </div>
+      <div id="all-classes-list" class="classes-grid">
+        <p class="empty-state">Loading…</p>
+      </div>
+    </div>
+
+    <!-- ══ HISTORY VIEW ═══════════════════════════════════════════ -->
+    <div id="view-history" class="portal-view" hidden>
+      <div class="portal-heading">
+        <div>
+          <p class="eyebrow">Activity log</p>
+          <h1>My check-ins</h1>
+          <p>Every time you walked through the door.</p>
+        </div>
+      </div>
+      <div class="portal-card">
+        <div id="full-checkin-list" class="checkin-list">
+          <p class="empty-state">Loading…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ MEMBERSHIP VIEW ════════════════════════════════════════ -->
+    <div id="view-membership" class="portal-view" hidden>
+      <div class="portal-heading">
+        <div>
+          <p class="eyebrow">Your account</p>
+          <h1>Membership</h1>
+          <p>Your current plan, standing, and bookings.</p>
+        </div>
+      </div>
+      <div class="membership-grid">
+
+        <!-- Profile card -->
+        <div class="membership-card">
+          <div class="membership-avatar-wrap">
+            <div class="membership-avatar" id="membership-initials">--</div>
+            <span class="membership-status-dot" id="membership-status-dot"></span>
+          </div>
+          <h2 id="membership-name">--</h2>
+          <p id="membership-email" class="membership-email">--</p>
+          <div class="membership-pills">
+            <span class="mpill plan" id="membership-plan-pill">--</span>
+            <span class="mpill" id="membership-status-pill">--</span>
+          </div>
+          <div class="membership-detail">
+            <span>Member since</span>
+            <strong id="membership-since">--</strong>
+          </div>
+          <div class="membership-detail">
+            <span>Total check-ins</span>
+            <strong id="membership-checkins">--</strong>
+          </div>
+          <div class="membership-detail">
+            <span>Plan</span>
+            <strong id="membership-plan-detail">--</strong>
+          </div>
+        </div>
+
+        <!-- Bookings panel -->
+        <div class="portal-card">
+          <div class="pcard-head">
+            <div class="pcard-head-left">
+              <h2>Your bookings</h2>
+              <p>Confirmed upcoming classes</p>
+            </div>
+            <button class="plink-btn" data-view="classes">Book more →</button>
+          </div>
+          <div id="membership-bookings" class="class-list">
+            <p class="empty-state">Loading…</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ FEED VIEW ══════════════════════════════════════════════ -->
+    <div id="view-feed" class="portal-view" hidden>
+      <div class="portal-heading">
+        <div>
+          <p class="eyebrow">From your gym</p>
+          <h1>Feed</h1>
+          <p>Announcements, class news, and updates from the Pulse team.</p>
+        </div>
+        <span class="feed-live-pill"><i></i> Live</span>
+      </div>
+      <div id="member-feed">
+        <p class="empty-state">Loading…</p>
+      </div>
+    </div>
+
+    <!-- ══ BILLING VIEW ═══════════════════════════════════════════ -->
+    <div id="view-billing" class="portal-view" hidden>
+      <div class="portal-heading">
+        <div>
+          <p class="eyebrow">Payments & invoices</p>
+          <h1>Billing</h1>
+          <p>Manage your invoices and payment history.</p>
+        </div>
+      </div>
+      <div class="portal-card">
+        <div id="billing-invoices">
+          <p class="empty-state">Loading…</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="portal-toast" id="portal-toast" role="status"></div>
+<script src="member-portal.js"></script>
+</body>
+</html>
