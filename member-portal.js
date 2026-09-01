@@ -44,13 +44,30 @@ function showToast(message, type = '') {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
+// ── Handle Stripe redirect ─────────────────────────────────────────
+(function handleStripeRedirect() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('booking_success') === 'true') {
+    showToast('Class booked successfully! Payment confirmed.', 'success');
+    // Clean URL
+    window.history.replaceState({}, document.title, window.location.pathname);
+  } else if (params.get('booking_cancelled') === 'true') {
+    showToast('Booking cancelled. No payment was made.', '');
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+})();
+
 // ── Navigation ─────────────────────────────────────────────────────
 const views   = { home: 'view-home', classes: 'view-classes', history: 'view-history', feed: 'view-feed', billing: 'view-billing', membership: 'view-membership' };
 const labels  = { home: 'Home', classes: 'Classes', history: 'My Check-ins', feed: 'Feed', billing: 'Billing', membership: 'Membership' };
 let currentView = 'home';
 
 function setView(viewName) {
-  if (!views[viewName]) return;
+  console.log('🔍 setView called with:', viewName);
+  if (!views[viewName]) {
+    console.error('❌ View not found:', viewName);
+    return;
+  }
   currentView = viewName;
 
   // toggle nav active state
@@ -61,7 +78,12 @@ function setView(viewName) {
   // show / hide view panels
   Object.values(views).forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.hidden = (id !== views[viewName]);
+    if (el) {
+      el.hidden = (id !== views[viewName]);
+      if (id === views[viewName]) {
+        console.log('✅ Showing view:', id);
+      }
+    }
   });
 
   document.getElementById('view-label').textContent = labels[viewName];
@@ -256,64 +278,174 @@ function renderCheckInList(container, checkIns) {
 }
 
 // ── Classes view ───────────────────────────────────────────────────
+let classesViewMode = 'cards'; // 'cards' or 'table'
+
 async function loadClasses() {
-  const container = document.getElementById('all-classes-list');
-  container.innerHTML = '<p class="empty-state">Loading…</p>';
+  const cardContainer = document.getElementById('all-classes-list');
+  const tableContainer = document.getElementById('all-classes-table');
+  
+  // Show loading in active view
+  if (classesViewMode === 'cards') {
+    cardContainer.innerHTML = '<p class="empty-state">Loading…</p>';
+  } else {
+    tableContainer.innerHTML = '<p class="empty-state">Loading…</p>';
+  }
+  
   try {
     const classes = await api('/api/member/classes');
     if (!classes.length) {
-      container.innerHTML = '<p class="empty-state">No upcoming classes scheduled.</p>';
+      const emptyMsg = '<p class="empty-state">No upcoming classes scheduled.</p>';
+      cardContainer.innerHTML = emptyMsg;
+      tableContainer.innerHTML = emptyMsg;
       return;
     }
-    container.innerHTML = classes.map((cls) => {
-      const isFull   = Number(cls.booked_count) >= Number(cls.capacity);
-      const isBooked = Number(cls.is_booked) === 1;
-      const spotsLeft = Number(cls.capacity) - Number(cls.booked_count || 0);
-      const fillPct   = Math.round((Number(cls.booked_count || 0) / Number(cls.capacity)) * 100);
-      const chipClass = categoryChip(cls.category);
-
-      let actionBtn = '';
-      if (isBooked) {
-        actionBtn = `<button class="book-btn booked" disabled>Booked ✓</button>`;
-      } else if (isFull) {
-        actionBtn = `<button class="book-btn full" disabled>Full</button>`;
-      } else {
-        actionBtn = `<button class="book-btn" data-class-id="${cls.id}">Book spot</button>`;
-      }
-
-      return `
-        <div class="class-card">
-          <div class="class-card-top">
-            <span class="class-cat-chip ${chipClass}">${cls.category}</span>
-            <div class="class-card-title">${cls.class_name}</div>
-            <div class="class-card-meta">
-              <span>${cls.studio}</span>
-              <span>${spotsLeft} spot${spotsLeft !== 1 ? 's' : ''} left</span>
-            </div>
-          </div>
-          <div class="class-card-bottom">
-            <div class="class-card-time">
-              <strong>${fmtTime(cls.starts_at)}</strong>
-              ${fmtDate(cls.starts_at)}
-            </div>
-            <div class="capacity-bar">
-              <div class="capacity-fill ${fillPct >= 100 ? 'full' : fillPct >= 80 ? 'near-full' : ''}"
-                   style="width:${fillPct}%"></div>
-            </div>
-            ${actionBtn}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    // wire book buttons
-    container.querySelectorAll('.book-btn[data-class-id]').forEach((btn) => {
-      btn.addEventListener('click', () => bookClass(btn.dataset.classId, btn));
-    });
+    
+    // Render card view
+    renderClassCards(classes, cardContainer);
+    
+    // Render table view
+    renderClassTable(classes, tableContainer);
+    
   } catch (error) {
-    container.innerHTML = `<p class="empty-state">${error.message}</p>`;
+    const errorMsg = `<p class="empty-state">${error.message}</p>`;
+    cardContainer.innerHTML = errorMsg;
+    tableContainer.innerHTML = errorMsg;
   }
 }
+
+function renderClassCards(classes, container) {
+  container.innerHTML = classes.map((cls) => {
+    const isFull   = Number(cls.booked_count) >= Number(cls.capacity);
+    const isBooked = Number(cls.is_booked) === 1;
+    const spotsLeft = Number(cls.capacity) - Number(cls.booked_count || 0);
+    const fillPct   = Math.round((Number(cls.booked_count || 0) / Number(cls.capacity)) * 100);
+    const chipClass = categoryChip(cls.category);
+
+    let actionBtn = '';
+    if (isBooked) {
+      actionBtn = `<button class="book-btn booked" disabled>Booked ✓</button>`;
+    } else if (isFull) {
+      actionBtn = `<button class="book-btn full" disabled>Full</button>`;
+    } else {
+      actionBtn = `<button class="book-btn" data-class-id="${cls.id}">Book spot</button>`;
+    }
+
+    return `
+      <div class="class-card">
+        <div class="class-card-top">
+          <span class="class-cat-chip ${chipClass}">${cls.category}</span>
+          <div class="class-card-title">${cls.class_name}</div>
+          <div class="class-card-meta">
+            <span>${cls.studio}</span>
+            <span>${spotsLeft} spot${spotsLeft !== 1 ? 's' : ''} left</span>
+            ${cls.price ? `<span style="font-weight: 600; color: #00d084;">$${Number(cls.price).toFixed(2)}</span>` : ''}
+          </div>
+        </div>
+        <div class="class-card-bottom">
+          <div class="class-card-time">
+            <strong>${fmtTime(cls.starts_at)}</strong>
+            ${fmtDate(cls.starts_at)}
+          </div>
+          <div class="capacity-bar">
+            <div class="capacity-fill ${fillPct >= 100 ? 'full' : fillPct >= 80 ? 'near-full' : ''}"
+                 style="width:${fillPct}%"></div>
+          </div>
+          ${actionBtn}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // wire book buttons
+  container.querySelectorAll('.book-btn[data-class-id]').forEach((btn) => {
+    btn.addEventListener('click', () => bookClass(btn.dataset.classId, btn));
+  });
+}
+
+function renderClassTable(classes, container) {
+  const tableHTML = `
+    <table class="classes-table">
+      <thead>
+        <tr>
+          <th>Class Name</th>
+          <th>Category</th>
+          <th>Studio</th>
+          <th>Date & Time</th>
+          <th>Price</th>
+          <th>Availability</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${classes.map((cls) => {
+          const isFull   = Number(cls.booked_count) >= Number(cls.capacity);
+          const isBooked = Number(cls.is_booked) === 1;
+          const spotsLeft = Number(cls.capacity) - Number(cls.booked_count || 0);
+          const fillPct   = Math.round((Number(cls.booked_count || 0) / Number(cls.capacity)) * 100);
+          const chipClass = categoryChip(cls.category);
+
+          let actionBtn = '';
+          if (isBooked) {
+            actionBtn = `<button class="book-btn booked" disabled>Booked ✓</button>`;
+          } else if (isFull) {
+            actionBtn = `<button class="book-btn full" disabled>Full</button>`;
+          } else {
+            actionBtn = `<button class="book-btn" data-class-id="${cls.id}">Book</button>`;
+          }
+
+          return `
+            <tr>
+              <td><div class="table-class-name">${cls.class_name}</div></td>
+              <td><span class="table-category ${chipClass}">${cls.category}</span></td>
+              <td>${cls.studio}</td>
+              <td>
+                <div class="table-datetime">
+                  <div class="table-time">${fmtTime(cls.starts_at)}</div>
+                  <div class="table-date">${fmtDate(cls.starts_at)}</div>
+                </div>
+              </td>
+              <td><div class="table-price">$${Number(cls.price || 0).toFixed(2)}</div></td>
+              <td>
+                <div class="table-capacity">
+                  <div class="table-capacity-bar">
+                    <div class="table-capacity-fill ${fillPct >= 100 ? 'full' : fillPct >= 80 ? 'near-full' : ''}"
+                         style="width:${fillPct}%"></div>
+                  </div>
+                  <span class="table-spots-text">${spotsLeft}/${cls.capacity}</span>
+                </div>
+              </td>
+              <td>${actionBtn}</td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+  
+  container.innerHTML = tableHTML;
+  
+  // wire book buttons
+  container.querySelectorAll('.book-btn[data-class-id]').forEach((btn) => {
+    btn.addEventListener('click', () => bookClass(btn.dataset.classId, btn));
+  });
+}
+
+// Setup view toggle buttons
+document.getElementById('view-cards-btn')?.addEventListener('click', () => {
+  classesViewMode = 'cards';
+  document.getElementById('all-classes-list').hidden = false;
+  document.getElementById('all-classes-table').hidden = true;
+  document.getElementById('view-cards-btn').classList.add('active');
+  document.getElementById('view-table-btn').classList.remove('active');
+});
+
+document.getElementById('view-table-btn')?.addEventListener('click', () => {
+  classesViewMode = 'table';
+  document.getElementById('all-classes-list').hidden = true;
+  document.getElementById('all-classes-table').hidden = false;
+  document.getElementById('view-cards-btn').classList.remove('active');
+  document.getElementById('view-table-btn').classList.add('active');
+});
 
 function categoryChip(category) {
   const map = {
@@ -326,23 +458,26 @@ function categoryChip(category) {
 // ── Book a class ───────────────────────────────────────────────────
 async function bookClass(classId, btn) {
   btn.disabled = true;
-  btn.textContent = 'Booking…';
+  const originalText = btn.textContent;
+  btn.textContent = 'Processing…';
   try {
     const result = await api('/api/member/bookings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ classId: Number(classId) }),
     });
-    showToast(`${result.className} booked successfully`, 'success');
-    btn.classList.add('booked');
-    btn.textContent = 'Booked ✓';
-    // refresh stat on home
-    const statEl = document.getElementById('stat-upcoming');
-    if (statEl) statEl.textContent = Number(statEl.textContent) + 1;
+    
+    // Redirect to Stripe checkout
+    if (result.checkoutUrl) {
+      window.location.href = result.checkoutUrl;
+    } else {
+      throw new Error('Payment checkout URL not received. Please contact support.');
+    }
   } catch (error) {
-    showToast(error.message);
+    console.error('Booking error:', error);
+    showToast(error.message || 'Failed to process booking');
     btn.disabled = false;
-    btn.textContent = 'Book';
+    btn.textContent = originalText;
   }
 }
 
@@ -443,13 +578,25 @@ function feedTypeClass(type) {
 }
 
 async function loadFeed() {
+  console.log('🔍 loadFeed() called');
   clearInterval(feedPollTimer);
   feedKnownIds.clear();
 
   const container = document.getElementById('member-feed');
+  if (!container) {
+    console.error('❌ Feed container not found!');
+    return;
+  }
+  
+  console.log('✅ Feed container found');
   container.innerHTML = '<p class="empty-state">Loading…</p>';
 
-  await fetchFeedPosts(container, true);
+  try {
+    await fetchFeedPosts(container, true);
+  } catch (error) {
+    console.error('❌ loadFeed error:', error);
+    container.innerHTML = `<p class="empty-state">Error loading feed: ${error.message}</p>`;
+  }
 
   // clear unread badge when Feed opens
   const badge = document.getElementById('feed-badge');
@@ -460,13 +607,20 @@ async function loadFeed() {
 }
 
 async function fetchFeedPosts(container, initial = false) {
+  console.log('🔍 fetchFeedPosts() called');
   try {
+    console.log('📡 Fetching from /api/member/feed...');
     const posts = await api('/api/member/feed');
+    console.log('✅ Got response:', posts);
+    console.log('📊 Number of posts:', posts.length);
+    
     if (!posts.length) {
+      console.log('⚠️ No posts returned');
       container.innerHTML = '<p class="empty-state">No posts yet. Check back soon!</p>';
       return;
     }
 
+    console.log('✅ Rendering', posts.length, 'posts');
     container.innerHTML = posts.map((post) => feedCard(post)).join('');
     posts.forEach((p) => feedKnownIds.add(p.id));
 
@@ -476,8 +630,10 @@ async function fetchFeedPosts(container, initial = false) {
     });
 
     bindFeedEvents(container);
+    console.log('✅ Feed rendered successfully');
   } catch (err) {
-    container.innerHTML = `<p class="empty-state">${err.message}</p>`;
+    console.error('❌ fetchFeedPosts error:', err);
+    container.innerHTML = `<p class="empty-state">Error: ${err.message}</p>`;
   }
 }
 

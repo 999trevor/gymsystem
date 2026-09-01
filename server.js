@@ -401,7 +401,7 @@ app.get('/api/member/classes', requireMemberAuth, async (req, res, next) => {
   try {
     const memberId = req.member.id;
     const [classes] = await pool.query(
-      `SELECT c.id, c.class_name, c.category, c.studio, c.starts_at, c.capacity,
+      `SELECT c.id, c.class_name, c.category, c.studio, c.starts_at, c.capacity, c.price,
               COUNT(CASE WHEN b.status = 'confirmed' THEN 1 END) AS booked_count,
               MAX(CASE WHEN b.member_id = ? AND b.status = 'confirmed' THEN 1 ELSE 0 END) AS is_booked
        FROM classes c
@@ -416,43 +416,105 @@ app.get('/api/member/classes', requireMemberAuth, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-// book a class
+// book a class - now redirects to Stripe payment
 app.post('/api/member/bookings', requireMemberAuth, async (req, res, next) => {
   const { classId } = req.body;
   if (!classId) return res.status(400).json({ error: 'classId is required.' });
-  const connection = await pool.getConnection();
+  
   try {
-    await connection.beginTransaction();
-
-    // check class exists and has capacity
-    const [[cls]] = await connection.query(
-      `SELECT c.id, c.class_name, c.capacity,
+    // check class exists, has capacity, and get price
+    const [[cls]] = await pool.query(
+      `SELECT c.id, c.class_name, c.capacity, c.price,
               COUNT(CASE WHEN b.status = 'confirmed' THEN 1 END) AS booked_count
        FROM classes c LEFT JOIN bookings b ON b.class_id = c.id
        WHERE c.id = ? AND c.starts_at >= NOW()
        GROUP BY c.id`,
       [classId]
     );
-    if (!cls) return res.status(404).json({ error: 'Class not found or already started.' });
-    if (cls.booked_count >= cls.capacity) return res.status(409).json({ error: 'This class is fully booked.' });
+    
+    if (!cls) {
+      console.log('Class not found or already started. classId:', classId);
+      return res.status(404).json({ error: 'Class not found or already started.' });
+    }
+    
+    if (cls.booked_count >= cls.capacity) {
+      return res.status(409).json({ error: 'This class is fully booked.' });
+    }
+    
+    // Use default price if not set
+    const classPrice = cls.price || 15.00;
+    console.log('Class price:', classPrice, 'for class:', cls.class_name);
+    
+    if (classPrice <= 0) {
+      return res.status(400).json({ error: 'Class price not set.' });
+    }
 
-    await connection.execute(
-      'INSERT INTO bookings (member_id, class_id) VALUES (?, ?)',
+    // check if already booked
+    const [[existing]] = await pool.query(
+      'SELECT id FROM bookings WHERE member_id = ? AND class_id = ? AND status = "confirmed"',
       [req.member.id, classId]
     );
-    await connection.execute(
-      "INSERT INTO activity (member_id, activity_type, details) VALUES (?, 'booked_class', ?)",
-      [req.member.id, cls.class_name]
+    if (existing) {
+      return res.status(409).json({ error: 'You have already booked this class.' });
+    }
+
+    // get or create Stripe customer
+    const [[member]] = await pool.query(
+      'SELECT id, email, full_name, stripe_customer_id FROM members WHERE id = ?',
+      [req.member.id]
     );
 
-    await connection.commit();
-    res.status(201).json({ ok: true, className: cls.class_name });
+    console.log('Member:', member.email, 'booking class:', cls.class_name);
+
+    let customerId = member.stripe_customer_id;
+    if (!customerId) {
+      console.log('Creating new Stripe customer for:', member.email);
+      const customer = await stripe.customers.create({
+        email: member.email,
+        name: member.full_name,
+        metadata: { member_id: member.id }
+      });
+      customerId = customer.id;
+      await pool.execute(
+        'UPDATE members SET stripe_customer_id = ? WHERE id = ?',
+        [customerId, member.id]
+      );
+      console.log('Stripe customer created:', customerId);
+    }
+
+    // create Stripe checkout session for the class
+    console.log('Creating Stripe checkout session...');
+    const session = await stripe.checkout.sessions.create({
+      customer: customerId,
+      payment_method_types: ['card', 'cashapp', 'link'],
+      line_items: [{
+        price_data: {
+          currency: 'usd',
+          unit_amount: Math.round(classPrice * 100), // convert to cents
+          product_data: {
+            name: cls.class_name,
+            description: `Class booking: ${cls.class_name}`
+          }
+        },
+        quantity: 1
+      }],
+      mode: 'payment',
+      success_url: `${req.protocol}://${req.get('host')}/member-portal.html?booking_success=true`,
+      cancel_url: `${req.protocol}://${req.get('host')}/member-portal.html?booking_cancelled=true`,
+      metadata: {
+        member_id: member.id,
+        class_id: classId,
+        class_name: cls.class_name,
+        type: 'class_booking'
+      }
+    });
+
+    console.log('Stripe session created:', session.id, 'URL:', session.url);
+    res.json({ checkoutUrl: session.url });
   } catch (error) {
-    await connection.rollback();
-    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'You have already booked this class.' });
+    console.error('❌ Booking error:', error.message);
+    console.error('Full error:', error);
     next(error);
-  } finally {
-    connection.release();
   }
 });
 
@@ -705,7 +767,7 @@ app.post('/api/member/invoices/:id/checkout-session', requireMemberAuth, async (
     // create checkout session
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
-      payment_method_types: ['card'],
+      payment_method_types: ['card', 'cashapp', 'link'],
       line_items: [{
         price_data: {
           currency: 'usd',
@@ -721,6 +783,7 @@ app.post('/api/member/invoices/:id/checkout-session', requireMemberAuth, async (
       success_url: `${req.protocol}://${req.get('host')}/member-portal?payment=success`,
       cancel_url: `${req.protocol}://${req.get('host')}/member-portal?payment=cancelled`,
       metadata: {
+        type: 'invoice',
         invoice_id: invoice.id,
         member_id: req.member.id
       }
@@ -754,17 +817,69 @@ app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), asyn
   // handle the event
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object;
-    const invoiceId = session.metadata.invoice_id;
     const paymentIntentId = session.payment_intent;
+    const metadata = session.metadata;
 
     try {
-      await pool.execute(
-        "UPDATE invoices SET status = 'paid', stripe_payment_intent_id = ?, paid_at = NOW() WHERE id = ?",
-        [paymentIntentId, invoiceId]
-      );
-      console.log(`Invoice ${invoiceId} marked as paid (payment_intent: ${paymentIntentId})`);
+      // Handle invoice payment
+      if (metadata.type === 'invoice' && metadata.invoice_id) {
+        await pool.execute(
+          "UPDATE invoices SET status = 'paid', stripe_payment_intent_id = ?, paid_at = NOW() WHERE id = ?",
+          [paymentIntentId, metadata.invoice_id]
+        );
+        console.log(`Invoice ${metadata.invoice_id} marked as paid (payment_intent: ${paymentIntentId})`);
+      }
+      
+      // Handle class booking payment
+      else if (metadata.type === 'class_booking' && metadata.member_id && metadata.class_id) {
+        const connection = await pool.getConnection();
+        try {
+          await connection.beginTransaction();
+
+          // check if booking already exists
+          const [[existing]] = await connection.query(
+            'SELECT id FROM bookings WHERE member_id = ? AND class_id = ? AND status = "confirmed"',
+            [metadata.member_id, metadata.class_id]
+          );
+
+          if (!existing) {
+            // create the booking with payment info
+            await connection.execute(
+              `INSERT INTO bookings (member_id, class_id, status, payment_status, stripe_payment_intent_id, amount_paid)
+               VALUES (?, ?, 'confirmed', 'paid', ?, ?)`,
+              [metadata.member_id, metadata.class_id, paymentIntentId, session.amount_total / 100]
+            );
+
+            // log activity
+            await connection.execute(
+              "INSERT INTO activity (member_id, activity_type, details) VALUES (?, 'booked_class', ?)",
+              [metadata.member_id, metadata.class_name || 'Class']
+            );
+
+            console.log(`Class booking created for member ${metadata.member_id}, class ${metadata.class_id} (payment_intent: ${paymentIntentId})`);
+          } else {
+            console.log(`Booking already exists for member ${metadata.member_id}, class ${metadata.class_id}`);
+          }
+
+          await connection.commit();
+        } catch (error) {
+          await connection.rollback();
+          throw error;
+        } finally {
+          connection.release();
+        }
+      }
+      
+      // Legacy support: invoice_id without type metadata
+      else if (metadata.invoice_id) {
+        await pool.execute(
+          "UPDATE invoices SET status = 'paid', stripe_payment_intent_id = ?, paid_at = NOW() WHERE id = ?",
+          [paymentIntentId, metadata.invoice_id]
+        );
+        console.log(`Invoice ${metadata.invoice_id} marked as paid (payment_intent: ${paymentIntentId})`);
+      }
     } catch (error) {
-      console.error('Failed to update invoice:', error);
+      console.error('Failed to process webhook:', error);
       return res.status(500).json({ error: 'Database update failed' });
     }
   }

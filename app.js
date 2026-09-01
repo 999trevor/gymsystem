@@ -154,8 +154,38 @@ function renderSettings() { return `<section class="module-page"><div class="mod
 function loadMembers() {
   requestApi('/api/members').then((members) => {
     const table = document.querySelector('#members-table');
-    table.innerHTML = members.map((member) => `<tr><td><strong>${member.full_name}</strong><small>${member.email || 'No email added'}</small></td><td>${member.membership_plan}</td><td><span class="status-pill ${member.status}">${member.status}</span></td><td>${new Date(member.joined_at).toLocaleDateString()}</td><td><button class="row-action" data-action="module-toast" data-message="Check-in workflow ready">Check in</button></td></tr>`).join('') || '<tr><td colspan="5">No members found.</td></tr>';
-    table.querySelectorAll('[data-action="module-toast"]').forEach((button) => button.addEventListener('click', () => showToast(button.dataset.message)));
+    table.innerHTML = members.map((member) => `<tr><td><strong>${member.full_name}</strong><small>${member.email || 'No email added'}</small></td><td>${member.membership_plan}</td><td><span class="status-pill ${member.status}">${member.status}</span></td><td>${new Date(member.joined_at).toLocaleDateString()}</td><td><button class="row-action check-in-btn" data-member-id="${member.id}" data-member-name="${member.full_name}">Check in</button></td></tr>`).join('') || '<tr><td colspan="5">No members found.</td></tr>';
+    
+    // Wire up check-in buttons
+    table.querySelectorAll('.check-in-btn').forEach((button) => {
+      button.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const memberId = btn.dataset.memberId;
+        const memberName = btn.dataset.memberName;
+        btn.disabled = true;
+        btn.textContent = 'Checking in...';
+        
+        try {
+          await requestApi('/api/check-ins', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ memberId, location: 'Main entrance' })
+          });
+          showToast(`${memberName} checked in successfully`);
+          btn.textContent = '✓ Checked in';
+          setTimeout(() => {
+            btn.disabled = false;
+            btn.textContent = 'Check in';
+          }, 2000);
+          loadDashboard(); // Refresh stats
+        } catch (error) {
+          showToast('Check-in failed: ' + error.message);
+          btn.disabled = false;
+          btn.textContent = 'Check in';
+        }
+      });
+    });
+    
     document.querySelector('#member-search')?.addEventListener('input', (event) => table.querySelectorAll('tr').forEach((row) => row.hidden = !row.textContent.toLowerCase().includes(event.target.value.toLowerCase())));
   }).catch(() => showToast('Connect MySQL to load members'));
 }
@@ -409,4 +439,35 @@ function timeAgoAdmin(dateStr) {
 
 function escHtml(str) {
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+
+// ── Mobile Menu Toggle ────────────────────────────────────────────
+const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+const sidebar = document.querySelector('.sidebar');
+const mainContent = document.querySelector('.main-content');
+
+if (mobileMenuToggle && sidebar) {
+  mobileMenuToggle.addEventListener('click', function(e) {
+    e.stopPropagation();
+    sidebar.classList.toggle('mobile-open');
+  });
+
+  // Close sidebar when clicking outside
+  if (mainContent) {
+    mainContent.addEventListener('click', function() {
+      if (sidebar.classList.contains('mobile-open')) {
+        sidebar.classList.remove('mobile-open');
+      }
+    });
+  }
+
+  // Close sidebar when clicking a nav item
+  document.querySelectorAll('.nav-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      if (window.innerWidth <= 760) {
+        sidebar.classList.remove('mobile-open');
+      }
+    });
+  });
 }
